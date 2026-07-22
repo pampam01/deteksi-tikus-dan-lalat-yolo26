@@ -385,16 +385,18 @@ void setup() {
 
 void loop() {
   static uint32_t last_reconnect = 0;
+  static uint32_t last_ip_broadcast = 0;
 
   if (WiFi.status() != WL_CONNECTED &&
       millis() - last_reconnect >= 5000) {
     last_reconnect = millis();
     WiFi.reconnect();
-    
-    // Resend IP if reconnected
-    if (WiFi.status() == WL_CONNECTED) {
-      Serial1.println("IP," + WiFi.localIP().toString());
-    }
+  }
+  
+  // Terus pancarkan IP tiap 3 detik agar Arduino yang baru nyala bisa menangkapnya
+  if (WiFi.status() == WL_CONNECTED && millis() - last_ip_broadcast >= 3000) {
+    last_ip_broadcast = millis();
+    Serial1.println("IP," + WiFi.localIP().toString());
   }
 
   delay(100);

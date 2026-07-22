@@ -1,5 +1,5 @@
 camera:
-  stream_url: http://192.168.18.178/capture
+  stream_url: http://192.168.18.185/capture
   reconnect_delay: 2
   connection_timeout: 5
 model:
@@ -20,7 +20,7 @@ model:
   roi_x2: 640
   roi_y2: 480
 serial:
-  port: COM7
+  port: COM11
   baudrate: 115200
   timeout: 0.2
   reconnect_delay: 2

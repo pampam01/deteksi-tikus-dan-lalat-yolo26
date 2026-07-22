@@ -271,9 +271,14 @@ with main_col2:
     
     # Metrics
     m1, m2, m3 = st.columns(3)
-    m1.metric("Status Kamera", "TERHUBUNG" if cam.is_connected() else "TERPUTUS")
-    m2.metric("Status Arduino", "TERHUBUNG" if ser.connected else "TERPUTUS")
-    m3.metric("Status Aktuator", actuator.state)
+    m1.metric("Kamera", "AKTIF" if cam.is_connected() else "MATI")
+    m2.metric("Arduino", "AKTIF" if ser.connected else "MATI")
+    
+    # Map actuator state to shorter names to avoid truncation
+    state_display = actuator.state
+    if state_display == "ACTIVE": state_display = "ON"
+    elif state_display == "COOLDOWN": state_display = "JEDA"
+    m3.metric("Aktuator", state_display)
     
     st.divider()
     
@@ -283,7 +288,7 @@ with main_col2:
     if mc1.button("Test Pompa", width="stretch"): ser.send_command("PUMP_ON")
     if mc2.button("Test Buzzer", width="stretch"): ser.send_command("BUZZER_ON")
     if mc3.button("Full Cycle", width="stretch"): 
-        ser.send_detect(duration_ms)
+        ser.send_detect(actuator.duration_ms)
         actuator.state = ActuatorState.ACTIVE
         actuator.last_trigger_time = time.time()
         

@@ -34,6 +34,9 @@ enum SystemState {
 
 SystemState currentState = IDLE;
 
+// STORE CAMERA IP
+String currentCameraIP = "Menunggu IP...";
+
 // TIMING VARIABLES
 unsigned long activeStartTime = 0;
 unsigned long activeDuration = 0;
@@ -72,15 +75,11 @@ void loop() {
     String espCmd = espSerial.readStringUntil('\n');
     espCmd.trim();
     if (espCmd.startsWith("IP,")) {
-      String ip = espCmd.substring(3);
-      lcd.clear();
-      lcd.setCursor(0, 0);
-      lcd.print("Stream IP:");
-      lcd.setCursor(0, 1);
-      lcd.print(ip);
-      // Biarkan di layar selama 5 detik lalu kembali idle
-      delay(5000);
-      if (currentState == IDLE) displayIdle();
+      String newIP = espCmd.substring(3);
+      if (currentCameraIP != newIP) {
+        currentCameraIP = newIP;
+        if (currentState == IDLE) displayIdle();
+      }
     }
   }
   
@@ -181,7 +180,7 @@ void turnOffAll() {
 void displayIdle() {
   lcd.clear();
   lcd.setCursor(0, 0);
-  lcd.print("Sistem Siap");
+  lcd.print("Stream IP:");
   lcd.setCursor(0, 1);
-  lcd.print("Memantau...");
+  lcd.print(currentCameraIP);
 }
