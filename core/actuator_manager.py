@@ -38,10 +38,14 @@ class ActuatorManager:
                 self.cooldown_end_time = time.time() + self.cooldown_seconds
 
     def check_cooldown(self):
-        """Update state from COOLDOWN to IDLE if time is up."""
+        """Update state from COOLDOWN to IDLE if time is up, or fix stuck ACTIVE."""
         with self.state_lock:
             if self.state == ActuatorState.COOLDOWN:
                 if time.time() >= self.cooldown_end_time:
+                    self.state = ActuatorState.IDLE
+            elif self.state == ActuatorState.ACTIVE:
+                # Failsafe: if stuck in ACTIVE for longer than duration + 2 seconds, force to IDLE
+                if time.time() - self.last_trigger_time > (self.duration_ms / 1000.0) + 2.0:
                     self.state = ActuatorState.IDLE
 
     def trigger_detection(self) -> bool:

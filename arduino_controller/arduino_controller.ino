@@ -178,6 +178,8 @@ void turnOffAll() {
 }
 
 void displayIdle() {
+  // Re-inisialisasi LCD sebagai solusi software untuk mengatasi layar "nge-blank" atau huruf acak akibat induksi magnetik pompa
+  lcd.init();
   lcd.clear();
   lcd.setCursor(0, 0);
   lcd.print("Stream IP:");

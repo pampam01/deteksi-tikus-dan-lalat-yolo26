@@ -260,6 +260,13 @@ with main_col1:
                     logger.log_event(event_data, frame)
                     if actuator.trigger_detection():
                         st.success("💦 Lalat terdeteksi! Penyemprotan diaktifkan (Arduino).")
+                    else:
+                        state_now = actuator.get_state()
+                        if state_now == ActuatorState.COOLDOWN:
+                            rem = actuator.get_remaining_cooldown()
+                            st.warning(f"⏳ Lalat terdeteksi, tapi sistem sedang jeda pendinginan ({rem:.1f} detik lagi).")
+                        else:
+                            st.info("ℹ️ Lalat terdeteksi, tapi penyemprotan otomatis sedang tidak bisa dipicu.")
                 else:
                     st.info("✅ Area aman, tidak ada lalat.")
             else:
@@ -275,7 +282,7 @@ with main_col2:
     m2.metric("Arduino", "AKTIF" if ser.connected else "MATI")
     
     # Map actuator state to shorter names to avoid truncation
-    state_display = actuator.state
+    state_display = actuator.get_state()
     if state_display == "ACTIVE": state_display = "ON"
     elif state_display == "COOLDOWN": state_display = "JEDA"
     m3.metric("Aktuator", state_display)
