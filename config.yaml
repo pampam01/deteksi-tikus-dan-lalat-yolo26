@@ -1,0 +1,33 @@
+camera:
+  stream_url: http://192.168.18.178/capture
+  reconnect_delay: 2
+  connection_timeout: 5
+model:
+  path: models/best.pt
+  class_id: 0
+  confidence: 0.2
+  iou: 0.45
+  image_size: 640
+  minimum_box_width: 6
+  minimum_box_height: 6
+  minimum_box_area: 40
+  confirm_frames: 3
+  frame_skip: 0
+  tracking: true
+  roi_enabled: false
+  roi_x1: 0
+  roi_y1: 0
+  roi_x2: 640
+  roi_y2: 480
+serial:
+  port: COM7
+  baudrate: 115200
+  timeout: 0.2
+  reconnect_delay: 2
+actuator:
+  duration_ms: 4000
+  cooldown_seconds: 10
+  auto_trigger: true
+logging:
+  csv_path: data/logs/detection_log.csv
+  snapshot_directory: data/snapshots

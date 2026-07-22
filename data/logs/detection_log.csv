@@ -1,0 +1,10 @@
+timestamp,confidence_max,fly_count,track_ids,esp32_url,model_name,inference_fps,actuator_triggered,actuator_duration_ms,serial_port,arduino_response,snapshot_path,status,error_message
+1,0.46468002,True,2026-07-21 15:17:36,data\snapshots\fly_20260721_151736_741.jpg,,,,0.0,0,,,OK,
+1,0.6759614,True,2026-07-21 15:35:51,data\snapshots\fly_20260721_153551_032.jpg,,,,0.0,0,,,OK,
+1,0.7491678,True,2026-07-21 15:36:06,data\snapshots\fly_20260721_153606_864.jpg,,,,0.0,0,,,OK,
+1,0.6829813,True,2026-07-21 15:36:24,data\snapshots\fly_20260721_153624_825.jpg,,,,0.0,0,,,OK,
+1,0.776832,True,2026-07-21 15:37:55,data\snapshots\fly_20260721_153755_593.jpg,,,,0.0,0,,,OK,
+1,0.45668912,True,2026-07-21 16:53:29,data\snapshots\fly_20260721_165329_316.jpg,,,,0.0,0,,,OK,
+1,0.70465136,True,2026-07-21 16:57:24,data\snapshots\fly_20260721_165724_035.jpg,,,,0.0,0,,,OK,
+1,0.7454531,True,2026-07-21 16:58:38,data\snapshots\fly_20260721_165838_322.jpg,,,,0.0,0,,,OK,
+1,0.71295327,True,2026-07-21 17:00:33,data\snapshots\fly_20260721_170033_447.jpg,,,,0.0,0,,,OK,
