@@ -1,135 +1,80 @@
-# Sistem Deteksi dan Pengusir Hama Lalat
+# 🪰 Panduan Penggunaan Sistem Deteksi & Pengusir Lalat Otomatis
 
-Sistem ini dirancang untuk mendeteksi hama lalat secara *real-time* menggunakan model **YOLO** (You Only Look Once), kamera **ESP32-CAM** (melalui jaringan Wi-Fi/LAN), dan sebuah **Arduino Uno** yang terhubung via serial (USB) untuk mengendalikan **Pompa**, **Buzzer**, dan **LCD**. Dashboard untuk memantau sistem dibangun menggunakan **Streamlit**.
-
----
-
-## 1. Arsitektur Sistem
-
-Arsitektur aplikasi dibagi menjadi beberapa komponen secara modular:
-1. **Camera Stream**: Thread background non-blocking yang terhubung ke IP MJPEG stream ESP32-CAM.
-2. **YOLO Detector**: Mengolah frame OpenCV untuk mendeteksi lalat, dengan mekanisme konfirmasi temporal (beberapa frame berturut-turut).
-3. **Actuator Manager**: Mengimplementasikan *State Machine* (IDLE → DETECTED → ACTIVE → COOLDOWN → IDLE). 
-4. **Serial Controller**: Thread pembaca background yang aman (`pyserial`) dengan mekanisme parsing pesan Arduino yang asinkron (`ACK`, `ACTION_DONE`, dll).
-5. **UI (Streamlit)**: File `app.py` merangkum semua proses dan menampilkannya dalam format dashboard interaktif.
-
-## 2. Struktur Direktori
-
-```text
-fly_detection_system/
-├── app.py                      # Aplikasi utama Streamlit
-├── config.yaml                 # Konfigurasi parameter sistem (terbuat otomatis/dapat diubah)
-├── requirements.txt            # Package Python yang dibutuhkan
-├── README.md                   # Dokumen ini
-├── models/                     
-│   ├── best.pt                 # Model YOLO (PyTorch)
-│   └── best.onnx               # (Opsional) Model ONNX 
-├── core/                       # Core logic modules
-│   ├── actuator_manager.py     # State machine aktuator & cooldown
-│   ├── camera_stream.py        # ESP32-CAM IP Stream reader
-│   ├── config_manager.py       # Wrapper YAML
-│   ├── detector.py             # Inferensi YOLO & validasi frame
-│   ├── event_logger.py         # Pencatatan CSV & penyimpan Snapshot
-│   └── serial_controller.py    # Handler Serial Arduino 
-├── utils/                      # Helper scripts
-│   ├── image_utils.py          # Gambar bounding box & teks ke OpenCV Frame
-│   └── port_utils.py           # Pendeteksi COM Port
-├── data/
-│   ├── logs/                   # Lokasi CSV
-│   └── snapshots/              # Lokasi gambar snapshot
-└── arduino/
-    └── arduino_controller.ino  # Kode firmware Arduino Uno
-```
+Selamat datang! Panduan ini dibuat khusus untuk Anda (pemula) yang baru saja menerima paket sistem pengusir lalat otomatis ini. Silakan ikuti langkah-langkah di bawah ini secara berurutan agar alat dapat langsung digunakan di komputer/laptop Anda.
 
 ---
 
-## 3. Persiapan dan Instalasi
+## 🛠️ TAHAP 1: Persiapan (Install Driver & Python)
 
-### 3.1. Penempatan Model YOLO
-Pastikan file hasil training Anda (`best.pt` atau `best.onnx`) ditempatkan di dalam folder `fly_detection_system/models/`. Secara default, aplikasi mencari `models/best.pt`.
+Agar laptop Anda mengenali alat ini, kita perlu meng-install dua hal: Driver USB dan Python.
 
-### 3.2. Instalasi Python & Requirements
-Direkomendasikan menggunakan Python 3.10 atau lebih baru.
-Buka terminal/command prompt pada folder proyek ini dan jalankan:
+### 1. Install Driver USB (CH340)
+Kabel USB dari alat (Arduino/ESP32) menggunakan chip CH340. Jika belum di-install, komputer tidak akan mendeteksi `COM Port` alat ini.
+1. Download driver CH340 dari internet (cari di Google: "Download CH340 Driver Windows").
+2. Ekstrak file yang di-download, cari file bernama `SETUP.EXE`.
+3. Klik kanan pada `SETUP.EXE` lalu pilih **"Run as Administrator"**.
+4. Klik tombol **INSTALL**. Tunggu sampai muncul pesan *"Install Success"*.
+5. (Opsional) Restart laptop Anda.
 
-```bash
-pip install -r requirements.txt
-```
-
-### 3.3. Mengupload Kode Arduino
-1. Buka Arduino IDE.
-2. Buka file `arduino/arduino_controller.ino`.
-3. Pastikan Library `LiquidCrystal_I2C` oleh Frank de Brabander sudah terinstall melalui *Library Manager*.
-4. Hubungkan Arduino Uno via USB, pilih Port-nya, lalu klik **Upload**.
-
-### 3.4. Konfigurasi ESP32-CAM
-1. Anda perlu mem-flash ESP32-CAM dengan contoh sketch `CameraWebServer` bawaan (pastikan SSID dan Password Wi-Fi diset dengan benar).
-2. Lihat Serial Monitor Arduino IDE untuk mengetahui IP ESP32-CAM (misal: `http://192.168.1.50`).
-3. Stream video biasanya tersedia di alamat IP port 81: `http://192.168.1.50:81/stream`.
+### 2. Install Python (Otak Pemroses AI)
+Sistem cerdas pendeteksi lalat ini berjalan menggunakan bahasa Python.
+1. Buka web resmi Python: [python.org/downloads/release/python-31011/](https://www.python.org/downloads/release/python-31011/) (Sangat disarankan memakai **Python versi 3.10**).
+2. Scroll ke paling bawah, download **Windows installer (64-bit)**.
+3. Buka file *installer* yang baru saja didownload.
+4. **SANGAT PENTING:** Di layar pertama instalasi, pastikan Anda mencentang kotak di paling bawah yang bertuliskan **"Add Python 3.10 to PATH"**. (Jika lupa dicentang, program tidak akan bisa jalan!).
+5. Klik **Install Now** dan tunggu sampai selesai.
 
 ---
 
-## 4. Cara Menjalankan Aplikasi
+## 📦 TAHAP 2: Install Kebutuhan Program (Libraries)
 
-Jalankan perintah berikut di dalam terminal pada direktori `fly_detection_system/`:
+Setelah Python ter-install, kita harus memasukkan "buku pintar" (libraries) agar Python tahu cara mengenali lalat.
 
-```bash
-streamlit run app.py
-```
-
-Jika Anda ingin agar dashboard dapat diakses dari PC lain dalam jaringan yang sama:
-
-```bash
-streamlit run app.py --server.address 0.0.0.0
-```
+1. Buka folder `fly_detection_system` yang Anda terima ini.
+2. Di dalam folder tersebut, klik kiri satu kali pada kolom *address bar* di bagian atas jendela folder (tempat yang biasanya bertuliskan *C:\Users\...\fly_detection_system*).
+3. Ketik tulisan `cmd` di situ, lalu tekan **Enter**. Jendela layar hitam (Terminal/Command Prompt) akan terbuka.
+4. Ketik perintah ini persis tanpa tanda kutip, lalu tekan Enter:
+   `pip install -r requirements.txt`
+5. Tunggu sampai proses download selesai (butuh koneksi internet). Jika sudah selesai, Anda bisa menutup jendela hitam tersebut.
 
 ---
 
-## 5. Penggunaan Dashboard Streamlit
+## 🚀 TAHAP 3: Cara Menjalankan Program
 
-Setelah dashboard terbuka di browser, ikuti langkah berikut:
+Setiap kali Anda ingin menghidupkan sistem ini, ikuti 3 langkah mudah berikut:
 
-1. **Bagian Kamera (ESP32-CAM)**
-   - Masukkan `Stream URL` ESP32-CAM Anda di *sidebar*.
-   - Klik **Connect** dan tunggu sebentar.
-   - Klik **Test** untuk memastikan *connection flag* bernilai benar.
+1. **Colok Kabel:** Colokkan kabel USB dari alat (Arduino) ke port USB di laptop/PC Anda, dan colokkan juga adaptor pompa ke listrik (jika ada).
+2. **Buka Terminal:** Buka folder `fly_detection_system`, ketik `cmd` di *address bar* atas, lalu tekan **Enter**.
+3. **Jalankan Aplikasi:** Di layar hitam yang muncul, ketik perintah berikut lalu tekan Enter:
+   `streamlit run app.py`
 
-2. **Bagian Arduino Uno**
-   - Pilih *COM Port* yang terhubung ke Arduino dari dropdown.
-   - Klik **Hubungkan**.
-   - Klik **Ping** untuk mengetes Handshake. Jika terhubung, Arduino akan mengirim balasan `PONG` secara internal.
-   - Anda dapat menekan **Test Pompa** di layar utama untuk memeriksa respon perangkat.
-
-3. **Memulai Deteksi**
-   - Centang kotak **Mulai Pemantauan Real-time** pada layar utama.
-   - Stream kamera akan muncul dan inferensi YOLO akan dimulai.
-   - Ketika kondisi *Valid Detection* tercapai (secara default: lalat terdeteksi minimal 3 frame berturut-turut), Python mengirim pesan ke Arduino, Pompa dan Buzzer menyala sesuai durasi, dan LCD berubah pesannya.
-   - Setelah menyala, sistem masuk tahap *Cooldown* sebelum dapat memicu aktuator lagi.
-
-4. **Kondisi Darurat**
-   - Tekan tombol merah **EMERGENCY STOP**. Ini akan mengirim perintah matikan total ke Arduino (`ALL_OFF`) dan me-reset status Python menjadi `IDLE`.
+*(Catatan: Jangan tutup jendela hitam tersebut selama Anda sedang menggunakan alat. Biarkan dia berjalan di latar belakang).*
 
 ---
 
-## 6. Troubleshooting
+## 🎛️ TAHAP 4: Cara Menggunakan Dashboard (Web)
 
-1. **Troubleshooting Kamera ESP32-CAM**
-   - Pastikan komputer dan ESP32-CAM berada di Wi-Fi yang sama.
-   - Jika stream tiba-tiba berhenti, periksa ketersediaan daya ESP32-CAM (jangan gunakan sembarang power supply murahan, minimal 5V 1A stabil atau 2A).
-   
-2. **Troubleshooting COM Port**
-   - Jika *COM Port* tidak terdeteksi, pastikan tidak ada program lain (seperti Arduino IDE Serial Monitor atau aplikasi lain) yang sedang menggunakan *port* tersebut. Pyserial tidak bisa berbagi *port*.
-   - Jika ditekan "Connect" namun "Test Handshake" gagal, pastikan baud rate (115200) sudah cocok.
-   
-3. **Troubleshooting Model**
-   - Jika deteksi sangat lambat, Anda bisa mencoba mencentang nilai `Frame Skip` di dashboard (misalnya di-set ke 1 atau 2). Ini memaksa Python hanya melakukan inferensi pada kelipatan frame tertentu.
-   - Ubah `Confidence Threshold` pada sidebar jika model mendeteksi lalat palsu (*false positive*).
+Setelah Anda menjalankan perintah di atas, Browser (Google Chrome/Edge) akan otomatis terbuka dan memunculkan Dashboard Sistem. Berikut cara menyambungkannya:
 
-4. **Relay "Active-Low" vs "Active-High"**
-   - Kebanyakan modul Relay Arduino merupakan **Active-Low** (mengirim sinyal LOW akan menyalakan saklar relay).
-   - Di file `arduino_controller.ino`, Anda bisa mengubah konstanta `RELAY_ACTIVE_LOW` dari `true` ke `false` jika relay Anda justru bekerja kebalikannya.
+### 1. Hubungkan Arduino
+- Lihat menu di sebelah kiri layar (Sidebar). 
+- Di bagian **"Pengaturan Hardware"**, klik kolom *Arduino COM Port*.
+- Pilih **COM...** (misal COM3, COM11) yang muncul di sana. Jika tidak muncul, pastikan kabel USB dicolok dengan baik dan driver CH340 sudah ter-install (Tahap 1).
+- Klik tombol **Hubungkan Arduino**. Tunggu sampai status Arduino berubah menjadi "AKTIF".
 
-## 7. Catatan Keselamatan
+### 2. Hubungkan Kamera
+- Di menu sebelah kiri, pada bagian *Sumber Video*, pilih **ESP32-CAM (Wi-Fi)** jika Anda menggunakan kamera bawaan alat, atau **Kamera Lokal (Webcam)** jika ingin menggunakan kamera laptop.
+- Jika menggunakan ESP32-CAM, tunggu beberapa saat sampai muncul tulisan hijau "Kamera Berhasil Terhubung".
 
-- Hati-hati saat menghubungkan jalur listrik AC 220V pada relay pompa air. Pastikan insulasi kabel baik.
-- Pisahkan jalur power supply mikrokontroler (Arduino) dari pompa DC bertenaga besar jika menggunakan DC. Gunakan optocoupler relay untuk mengurangi risiko *noise* listrik mereset Arduino.
+### 3. Mulai Deteksi!
+- Lihat ke tengah layar. Akan ada dua kotak gambar: **Gambar Asli** (apa yang dilihat kamera) dan **Hasil Deteksi**.
+- Klik tombol merah besar bertuliskan **"📸 Ambil Foto (Capture)"**.
+- Sistem akan menjepret foto, berpikir sejenak, lalu:
+  - Jika **Tidak Ada Lalat**: Layar akan menampilkan pesan hijau "✅ Area aman".
+  - Jika **Ada Lalat**: Kotak hijau/kuning akan mengunci lalat di gambar, muncul pesan "💦 Lalat terdeteksi!", dan **Pompa Air akan otomatis menyemprot** selama 4 detik, lalu mati sendiri!
+
+### Fitur Lainnya:
+- **Test Pompa / Test Buzzer:** Tombol di sudut kanan bawah untuk mengetes menyalakan pompa/bunyi secara manual (tanpa perlu deteksi lalat).
+- **Jeda (Cooldown):** Setelah pompa menyemprot, sistem akan beristirahat (JEDA) selama 10 detik. Selama Jeda, pompa tidak akan menyemprot meskipun ada lalat yang difoto. Ini untuk melindungi mesin pompa agar tidak kepanasan. Tunggu 10 detik, lalu jepret lagi!
+
+Selamat menggunakan Sistem Pengusir Lalat Otomatis! 🪰💦
