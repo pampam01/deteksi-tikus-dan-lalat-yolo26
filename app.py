@@ -427,6 +427,9 @@ with main_col1:
                                     info_placeholder.warning(f"⏳ Jeda pendinginan ({rem:.1f} detik).")
                             else:
                                 info_placeholder.info("✅ Area aman, tidak ada lalat.")
+                                
+                            import time
+                            time.sleep(0.1) # Throttle to max 10 FPS to prevent CPU starvation
                     finally:
                         cap.release()
 
