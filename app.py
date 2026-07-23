@@ -77,7 +77,11 @@ detector = get_detector()
 st.sidebar.title("⚙️ Konfigurasi Sistem")
 
 # 1. Camera Settings
-st.sidebar.subheader("📷 Kamera (ESP32-CAM)")
+st.sidebar.subheader("📷 Sumber Video")
+camera_source = st.sidebar.radio("Pilih Kamera", ["ESP32-CAM (Wi-Fi)", "Kamera Lokal (Webcam)"])
+
+if camera_source == "ESP32-CAM (Wi-Fi)":
+    st.sidebar.markdown("**Koneksi ESP32-CAM:**")
 cam_url = st.sidebar.text_input("Capture URL", value=cfg.get("camera", "stream_url", "http://192.168.18.178/capture"))
 
 col1, col2, col3 = st.sidebar.columns(3)
@@ -212,43 +216,144 @@ with main_col1:
     # ---------------------------------------------------------
     st.subheader("📸 Manual Capture")
     
-    # Layout untuk hasil foto
-    col_img1, col_img2 = st.columns(2)
-    with col_img1:
-        st.markdown("**Gambar Asli**")
-        img1_placeholder = st.empty()
+    if camera_source == "ESP32-CAM (Wi-Fi)":
+        cam_mode_esp = st.radio("Mode ESP32-CAM", ["Manual (Sekali Jepret)", "Mode Live"], horizontal=True)
         
-    with col_img2:
-        st.markdown("**Hasil Deteksi**")
-        img2_placeholder = st.empty()
-    
-    # Capture Button
-    if st.button("📸 Ambil Foto (Capture)", width="stretch", type="primary"):
-        if not cam.is_connected():
-            st.warning("Kamera belum terhubung! Silakan klik 'Connect' di sidebar.")
-        else:
-            with st.spinner("Memotret gambar dari ESP32-CAM..."):
-                frame = cam.capture_once()
+        if cam_mode_esp == "Manual (Sekali Jepret)":
+            # Layout untuk hasil foto
+            col_img1, col_img2 = st.columns(2)
+            with col_img1:
+                st.markdown("**Gambar Asli**")
+                img1_placeholder = st.empty()
                 
-            if frame is not None:
-                # Tampilkan gambar asli
-                frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                img1_placeholder.image(frame_rgb, channels="RGB", use_container_width=True)
+            with col_img2:
+                st.markdown("**Hasil Deteksi**")
+                img2_placeholder = st.empty()
+            
+            # Capture Button
+            if st.button("📸 Ambil Foto (Capture)", width="stretch", type="primary"):
+                if not cam.is_connected():
+                    st.warning("Kamera belum terhubung! Silakan klik 'Connect' di sidebar.")
+                else:
+                    with st.spinner("Memotret gambar dari ESP32-CAM..."):
+                        frame = cam.capture_once()
+                        
+                    if frame is not None:
+                        # Tampilkan gambar asli
+                        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                        img1_placeholder.image(frame_rgb, channels="RGB", use_container_width=True)
+                        
+                        with st.spinner("Mendeteksi lalat..."):
+                            is_valid, detections, max_conf, fps = detector.detect(frame)
+                            if len(detections) > 0:
+                                is_valid = True
+                            
+                        # Draw output
+                        out_frame = draw_detections(frame, detections, roi=detector.roi if detector.roi_enabled else None)
+                        out_frame = draw_status_overlay(out_frame, "TERDETEKSI!" if is_valid else "AMAN", fps, len(detections), is_valid)
+                        
+                        # Convert BGR to RGB for Streamlit
+                        out_frame_rgb = cv2.cvtColor(out_frame, cv2.COLOR_BGR2RGB)
+                        img2_placeholder.image(out_frame_rgb, channels="RGB", use_container_width=True)
+                        
+                        # Log event and trigger Arduino
+                        if len(detections) > 0:
+                            event_data = {
+                                "fly_count": len(detections),
+                                "confidence_max": max_conf,
+                                "actuator_triggered": True
+                            }
+                            logger.log_event(event_data, frame)
+                            if actuator.trigger_detection():
+                                st.success("💦 Lalat terdeteksi! Penyemprotan diaktifkan (Arduino).")
+                            else:
+                                state_now = actuator.get_state()
+                                if state_now == ActuatorState.COOLDOWN:
+                                    rem = actuator.get_remaining_cooldown()
+                                    st.warning(f"⏳ Lalat terdeteksi, tapi sistem sedang jeda pendinginan ({rem:.1f} detik lagi).")
+                                else:
+                                    st.info("ℹ️ Lalat terdeteksi, tapi penyemprotan otomatis sedang tidak bisa dipicu.")
+                        else:
+                            st.info("✅ Area aman, tidak ada lalat.")
+                    else:
+                        st.error("Gagal mendapatkan gambar dari ESP32-CAM. Coba lagi atau cek koneksi.")
+                        
+        else:
+            # Mode Live
+            run_auto = st.checkbox("🔴 Mulai Live Camera")
+            
+            frame_placeholder = st.empty()
+            info_placeholder = st.empty()
+            
+            if run_auto:
+                if not cam.is_connected():
+                    info_placeholder.error("Kamera ESP32-CAM belum terhubung! Silakan klik 'Connect' di sidebar.")
+                else:
+                    try:
+                        while run_auto:
+                            frame = cam.capture_once()
+                            if frame is not None:
+                                # Detect
+                                is_valid, detections, max_conf, fps = detector.detect(frame)
+                                if len(detections) > 0:
+                                    is_valid = True
+                                    
+                                # Render Result Only (Full Screen)
+                                out_frame = draw_detections(frame, detections, roi=detector.roi if detector.roi_enabled else None)
+                                out_frame = draw_status_overlay(out_frame, "TERDETEKSI!" if is_valid else "AMAN", fps, len(detections), is_valid)
+                                out_frame_rgb = cv2.cvtColor(out_frame, cv2.COLOR_BGR2RGB)
+                                frame_placeholder.image(out_frame_rgb, channels="RGB", use_container_width=True)
+                                
+                                # Trigger Logic (Debounced)
+                                if len(detections) > 0:
+                                    state_now = actuator.get_state()
+                                    if state_now == ActuatorState.IDLE:
+                                        event_data = {
+                                            "fly_count": len(detections),
+                                            "confidence_max": max_conf,
+                                            "actuator_triggered": True
+                                        }
+                                        logger.log_event(event_data, frame)
+                                        actuator.trigger_detection()
+                                        info_placeholder.success("💦 Lalat terdeteksi! Penyemprotan diaktifkan.")
+                                    elif state_now == ActuatorState.COOLDOWN:
+                                        rem = actuator.get_remaining_cooldown()
+                                        info_placeholder.warning(f"⏳ Jeda pendinginan ({rem:.1f} detik).")
+                                else:
+                                    info_placeholder.info("✅ Area aman, tidak ada lalat.")
+                            else:
+                                info_placeholder.error("Gagal membaca frame ESP32-CAM.")
+                                
+                            import time
+                            time.sleep(1) # Delay 1 second to simulate live but not overload ESP32 socket
+                    except Exception as e:
+                        info_placeholder.error(f"Error pada Auto-Capture: {e}")
+    
+    else:
+        # Mode Kamera Lokal (Webcam / Eksternal)
+        cam_mode = st.radio("Mode Deteksi", ["Manual (Sekali Jepret)", "Real-time (Live Video)"], horizontal=True)
+        
+        if cam_mode == "Manual (Sekali Jepret)":
+            st.info("💡 Mode Manual: Gunakan pengaturan kamera browser (ikon kamera di address bar) untuk mengganti sumber kamera.")
+            picture = st.camera_input("Ambil Foto dari Webcam", label_visibility="collapsed")
+            
+            if picture:
+                import numpy as np
+                # Convert bytes to OpenCV image
+                bytes_data = picture.getvalue()
+                cv2_img = cv2.imdecode(np.frombuffer(bytes_data, np.uint8), cv2.IMREAD_COLOR)
+                
+                st.markdown("**Hasil Deteksi**")
                 
                 with st.spinner("Mendeteksi lalat..."):
-                    # PENTING: Untuk manual capture, kita bypass validasi beruntun (confirm_frames)
-                    is_valid, detections, max_conf, fps = detector.detect(frame)
-                    # Force valid jika ada deteksi (karena ini jepretan single shot)
+                    is_valid, detections, max_conf, fps = detector.detect(cv2_img)
                     if len(detections) > 0:
                         is_valid = True
-                    
-                # Draw output
-                out_frame = draw_detections(frame, detections, roi=detector.roi if detector.roi_enabled else None)
-                out_frame = draw_status_overlay(out_frame, "TERDETEKSI!" if is_valid else "AMAN", fps, len(detections), is_valid)
                 
-                # Convert BGR to RGB for Streamlit
+                out_frame = draw_detections(cv2_img, detections, roi=detector.roi if detector.roi_enabled else None)
+                out_frame = draw_status_overlay(out_frame, "TERDETEKSI!" if is_valid else "AMAN", fps, len(detections), is_valid)
                 out_frame_rgb = cv2.cvtColor(out_frame, cv2.COLOR_BGR2RGB)
-                img2_placeholder.image(out_frame_rgb, channels="RGB", use_container_width=True)
+                st.image(out_frame_rgb, channels="RGB", use_container_width=True)
                 
                 # Log event and trigger Arduino
                 if len(detections) > 0:
@@ -257,7 +362,7 @@ with main_col1:
                         "confidence_max": max_conf,
                         "actuator_triggered": True
                     }
-                    logger.log_event(event_data, frame)
+                    logger.log_event(event_data, cv2_img)
                     if actuator.trigger_detection():
                         st.success("💦 Lalat terdeteksi! Penyemprotan diaktifkan (Arduino).")
                     else:
@@ -269,8 +374,59 @@ with main_col1:
                             st.info("ℹ️ Lalat terdeteksi, tapi penyemprotan otomatis sedang tidak bisa dipicu.")
                 else:
                     st.info("✅ Area aman, tidak ada lalat.")
-            else:
-                st.error("Gagal mendapatkan gambar dari ESP32-CAM. Coba lagi atau cek koneksi.")
+                    
+        else:
+            # Mode Real-time
+            cam_index = st.number_input("Indeks Kamera (0 = Bawaan, 1 = Eksternal/USB, dst)", value=0, min_value=0, max_value=5, step=1)
+            run_live = st.checkbox("🔴 Mulai Live Camera")
+            frame_placeholder = st.empty()
+            info_placeholder = st.empty()
+            
+            if run_live:
+                import cv2
+                cap = cv2.VideoCapture(cam_index)
+                if not cap.isOpened():
+                    st.error(f"Gagal membuka kamera dengan indeks {cam_index}.")
+                else:
+                    try:
+                        while run_live:
+                            ret, frame = cap.read()
+                            if not ret:
+                                st.error("Gagal membaca frame kamera.")
+                                break
+                                
+                            is_valid, detections, max_conf, fps = detector.detect(frame)
+                            if len(detections) > 0:
+                                is_valid = True
+                            
+                            out_frame = draw_detections(frame, detections, roi=detector.roi if detector.roi_enabled else None)
+                            out_frame = draw_status_overlay(out_frame, "TERDETEKSI!" if is_valid else "AMAN", fps, len(detections), is_valid)
+                            out_frame_rgb = cv2.cvtColor(out_frame, cv2.COLOR_BGR2RGB)
+                            
+                            # Render to Streamlit UI
+                            frame_placeholder.image(out_frame_rgb, channels="RGB", use_container_width=True)
+                            
+                            # Trigger Logic (Debounced using state)
+                            if len(detections) > 0:
+                                state_now = actuator.get_state()
+                                if state_now == ActuatorState.IDLE:
+                                    # Trigger and log ONLY if system is ready (prevents infinite logging/spamming)
+                                    event_data = {
+                                        "fly_count": len(detections),
+                                        "confidence_max": max_conf,
+                                        "actuator_triggered": True
+                                    }
+                                    logger.log_event(event_data, frame)
+                                    actuator.trigger_detection()
+                                    info_placeholder.success("💦 Lalat terdeteksi! Penyemprotan diaktifkan.")
+                                elif state_now == ActuatorState.COOLDOWN:
+                                    rem = actuator.get_remaining_cooldown()
+                                    info_placeholder.warning(f"⏳ Jeda pendinginan ({rem:.1f} detik).")
+                            else:
+                                info_placeholder.info("✅ Area aman, tidak ada lalat.")
+                    finally:
+                        cap.release()
+
 
 # Dashboard Status
 with main_col2:
