@@ -18,10 +18,10 @@ Kabel USB dari alat (Arduino/ESP32) menggunakan chip CH340. Jika belum di-instal
 
 ### 2. Install Python (Otak Pemroses AI)
 Sistem cerdas pendeteksi lalat ini berjalan menggunakan bahasa Python.
-1. Buka web resmi Python: [https://www.python.org/downloads/release/python-3120/](https://www.python.org/downloads/release/python-3120//) (Sangat disarankan memakai **Python versi 3.12**).
+1. Buka web resmi Python: [https://www.python.org/downloads/release/python-3120/](https://www.python.org/downloads/release/python-3120/) (Sangat disarankan memakai **Python versi 3.12**).
 2. Scroll ke paling bawah, download **Windows installer (64-bit)**.
 3. Buka file *installer* yang baru saja didownload.
-4. **SANGAT PENTING:** Di layar pertama instalasi, pastikan Anda mencentang kotak di paling bawah yang bertuliskan **"Add Python 3.10 to PATH"**. (Jika lupa dicentang, program tidak akan bisa jalan!).
+4. **SANGAT PENTING:** Di layar pertama instalasi, pastikan Anda mencentang kotak di paling bawah yang bertuliskan **"Add Python 3.12 to PATH"**. (Jika lupa dicentang, program tidak akan bisa jalan!).
 5. Klik **Install Now** dan tunggu sampai selesai.
 
 ---

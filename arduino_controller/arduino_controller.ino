@@ -132,6 +132,11 @@ void handleCommand(String cmdLine) {
     digitalWrite(RELAY_PIN, RELAY_ON);
     digitalWrite(BUZZER_PIN, BUZZER_ON);
     
+    // Tunggu sebentar (50ms) agar lonjakan listrik/EMI dari dinamo pompa berlalu
+    delay(50); 
+    
+    // Re-inisialisasi LCD agar pulih dari gangguan magnetik (nge-blank) saat pompa baru menyala
+    lcd.init();
     lcd.clear();
     lcd.setCursor(0, 0);
     lcd.print("Lalat");
