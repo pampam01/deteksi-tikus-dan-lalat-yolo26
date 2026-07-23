@@ -3,7 +3,7 @@ camera:
   reconnect_delay: 2
   connection_timeout: 5
 model:
-  path: models/best.onnx
+  path: models/best.pt
   class_id: 0
   confidence: 0.2
   iou: 0.45
