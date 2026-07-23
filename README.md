@@ -30,7 +30,7 @@ Sistem cerdas pendeteksi lalat ini berjalan menggunakan bahasa Python.
 
 Setelah Python ter-install, kita harus memasukkan "buku pintar" (libraries) agar Python tahu cara mengenali lalat.
 
-1. Buka folder `fly_detection_system` yang Anda terima ini.
+1. Buka folder `2026-jati-deteksi-lalat` yang Anda terima ini.
 2. Di dalam folder tersebut, klik kiri satu kali pada kolom *address bar* di bagian atas jendela folder (tempat yang biasanya bertuliskan *C:\Users\...\fly_detection_system*).
 3. Ketik tulisan `cmd` di situ, lalu tekan **Enter**. Jendela layar hitam (Terminal/Command Prompt) akan terbuka.
 4. Ketik perintah ini persis tanpa tanda kutip, lalu tekan Enter:
