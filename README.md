@@ -31,7 +31,7 @@ Sistem cerdas pendeteksi lalat ini berjalan menggunakan bahasa Python.
 Setelah Python ter-install, kita harus memasukkan "buku pintar" (libraries) agar Python tahu cara mengenali lalat.
 
 1. Buka folder `2026-jati-deteksi-lalat` yang Anda terima ini.
-2. Di dalam folder tersebut, klik kiri satu kali pada kolom *address bar* di bagian atas jendela folder (tempat yang biasanya bertuliskan *C:\Users\...\fly_detection_system*).
+2. Di dalam folder tersebut, klik kiri satu kali pada kolom *address bar* di bagian atas jendela folder (tempat yang biasanya bertuliskan *C:\Users\...\026-jati-deteksi-lalat*).
 3. Ketik tulisan `cmd` di situ, lalu tekan **Enter**. Jendela layar hitam (Terminal/Command Prompt) akan terbuka.
 4. Ketik perintah ini persis tanpa tanda kutip, lalu tekan Enter:
    `pip install -r requirements.txt`
@@ -44,7 +44,7 @@ Setelah Python ter-install, kita harus memasukkan "buku pintar" (libraries) agar
 Setiap kali Anda ingin menghidupkan sistem ini, ikuti 3 langkah mudah berikut:
 
 1. **Colok Kabel:** Colokkan kabel USB dari alat (Arduino) ke port USB di laptop/PC Anda, dan colokkan juga adaptor pompa ke listrik (jika ada).
-2. **Buka Terminal:** Buka folder `fly_detection_system`, ketik `cmd` di *address bar* atas, lalu tekan **Enter**.
+2. **Buka Terminal:** Buka folder `026-jati-deteksi-lalat`, ketik `cmd` di *address bar* atas, lalu tekan **Enter**.
 3. **Jalankan Aplikasi:** Di layar hitam yang muncul, ketik perintah berikut lalu tekan Enter:
    `streamlit run app.py`
 
