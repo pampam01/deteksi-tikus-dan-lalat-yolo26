@@ -54,27 +54,35 @@ Setiap kali Anda ingin menghidupkan sistem ini, ikuti 3 langkah mudah berikut:
 
 ## 🎛️ TAHAP 4: Cara Menggunakan Dashboard (Web)
 
-Setelah Anda menjalankan perintah di atas, Browser (Google Chrome/Edge) akan otomatis terbuka dan memunculkan Dashboard Sistem. Berikut cara menyambungkannya:
+Setelah Anda menjalankan perintah di atas, Browser (Google Chrome/Edge) akan otomatis terbuka dan memunculkan Dashboard Sistem. Ikuti urutan ini dengan teliti:
 
-### 1. Hubungkan Arduino
-- Lihat menu di sebelah kiri layar (Sidebar). 
-- Di bagian **"Pengaturan Hardware"**, klik kolom *Arduino COM Port*.
-- Pilih **COM...** (misal COM3, COM11) yang muncul di sana. Jika tidak muncul, pastikan kabel USB dicolok dengan baik dan driver CH340 sudah ter-install (Tahap 1).
-- Klik tombol **Hubungkan Arduino**. Tunggu sampai status Arduino berubah menjadi "AKTIF".
+### ⚠️ URUTAN SANGAT PENTING: HUBUNGKAN ARDUINO DAHULU!
+Anda **wajib** menghubungkan mesin pemompa (Arduino) terlebih dahulu sebelum mengaktifkan kamera. Jika terbalik, sistem bisa macet!
+1. Lihat menu di sebelah kiri layar (Sidebar), cari bagian **"🔌 Arduino Uno"**.
+2. Klik kolom *COM Port* dan pilih **COM...** (misal COM3, COM11) yang tersedia. *(Jika kosong, pastikan kabel USB Arduino sudah dicolok dan driver CH340 ter-install).*
+3. Klik tombol **Hubungkan**. Tunggu sampai muncul notifikasi hijau "Serial terbuka."
 
-### 2. Hubungkan Kamera
-- Di menu sebelah kiri, pada bagian *Sumber Video*, pilih **ESP32-CAM (Wi-Fi)** jika Anda menggunakan kamera bawaan alat, atau **Kamera Lokal (Webcam)** jika ingin menggunakan kamera laptop.
-- Jika menggunakan ESP32-CAM, tunggu beberapa saat sampai muncul tulisan hijau "Kamera Berhasil Terhubung".
+### 2. Pilih dan Hubungkan Kamera
+Setelah Arduino terhubung, barulah kita mengurus kamera. Di bagian paling atas sidebar, Anda bisa memilih 2 jenis sumber video:
 
-### 3. Mulai Deteksi!
-- Lihat ke tengah layar. Akan ada dua kotak gambar: **Gambar Asli** (apa yang dilihat kamera) dan **Hasil Deteksi**.
-- Klik tombol merah besar bertuliskan **"📸 Ambil Foto (Capture)"**.
-- Sistem akan menjepret foto, berpikir sejenak, lalu:
-  - Jika **Tidak Ada Lalat**: Layar akan menampilkan pesan hijau "✅ Area aman".
-  - Jika **Ada Lalat**: Kotak hijau/kuning akan mengunci lalat di gambar, muncul pesan "💦 Lalat terdeteksi!", dan **Pompa Air akan otomatis menyemprot** selama 4 detik, lalu mati sendiri!
+**A. ESP32-CAM (Wi-Fi)** *(Kamera Bawaan Alat)*
+- Pastikan HP/Laptop Anda satu WiFi dengan ESP32.
+- Masukkan *Capture URL* yang muncul di layar LCD kecil pada alat.
+- Klik **Connect**.
+- Pilih Mode:
+  - **Manual (Sekali Jepret)**: Mengambil foto hanya saat tombol diklik.
+  - **Mode Live**: Secara otomatis menjepret foto setiap 1 detik. Sangat cocok untuk memantau hama secara *real-time* tanpa membuat mesin panas!
 
-### Fitur Lainnya:
-- **Test Pompa / Test Buzzer:** Tombol di sudut kanan bawah untuk mengetes menyalakan pompa/bunyi secara manual (tanpa perlu deteksi lalat).
-- **Jeda (Cooldown):** Setelah pompa menyemprot, sistem akan beristirahat (JEDA) selama 10 detik. Selama Jeda, pompa tidak akan menyemprot meskipun ada lalat yang difoto. Ini untuk melindungi mesin pompa agar tidak kepanasan. Tunggu 10 detik, lalu jepret lagi!
+**B. Kamera Lokal (Webcam / Third-Party)** *(Kamera Laptop/USB)*
+- Sangat mulus (Anti patah-patah).
+- Jika Anda memiliki webcam tambahan (seperti DroidCam atau USB Cam), atur angkanya di bagian **Indeks Kamera** (0, 1, 2, dst).
+- Centang kotak **🔴 Mulai Live Camera** untuk melihat video *real-time* dan melacak lalat secara instan.
+
+### 3. Fitur-Fitur Andalan Web
+Sistem ini dilengkapi dengan berbagai fitur cerdas standar profesional:
+- **Deteksi Cerdas (AI YOLO):** Langsung mengunci posisi lalat (kotak kuning) dari video/foto.
+- **Auto-Trigger Pompa:** Jika lalat terdeteksi, AI akan mengirim sinyal ke Arduino untuk otomatis menyemprotkan air/cairan pengusir.
+- **Sistem Keamanan JEDA (Cooldown 10 Detik):** AI sangat pintar. Jika mode *Live* menyala dan lalat terus berada di layar, pompa TIDAK akan menyemprot terus-menerus. AI akan mengistirahatkan mesin selama 10 detik setelah setiap semprotan untuk melindungi dinamo pompa agar tidak jebol/terbakar. (Akan muncul kotak peringatan kuning "⏳ Jeda pendinginan").
+- **Tombol Darurat (EMERGENCY STOP):** Tombol merah besar di sudut kanan atas untuk mematikan semua mesin seketika jika terjadi kesalahan.
 
 Selamat menggunakan Sistem Pengusir Lalat Otomatis! 🪰💦
