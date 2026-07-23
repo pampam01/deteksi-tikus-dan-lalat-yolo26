@@ -342,6 +342,7 @@ with main_col1:
                 # Convert bytes to OpenCV image
                 bytes_data = picture.getvalue()
                 cv2_img = cv2.imdecode(np.frombuffer(bytes_data, np.uint8), cv2.IMREAD_COLOR)
+                cv2_img = cv2.flip(cv2_img, 1) # Mirror image
                 
                 st.markdown("**Hasil Deteksi**")
                 
@@ -394,6 +395,8 @@ with main_col1:
                             if not ret:
                                 st.error("Gagal membaca frame kamera.")
                                 break
+                                
+                            frame = cv2.flip(frame, 1) # Mirror image
                                 
                             is_valid, detections, max_conf, fps = detector.detect(frame)
                             if len(detections) > 0:
