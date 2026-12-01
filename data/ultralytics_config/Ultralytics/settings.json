@@ -1,0 +1,19 @@
+{
+  "settings_version": "0.0.8",
+  "datasets_dir": "D:\\tugas kuliah\\datasets",
+  "weights_dir": "D:\\tugas kuliah\\jati deteksi lalat\\weights",
+  "runs_dir": "D:\\tugas kuliah\\jati deteksi lalat\\runs",
+  "uuid": "e219873f5970d270ae829f2acf10e838ae963262a26098d8da2bddf6964d4ac4",
+  "sync": true,
+  "api_key": "",
+  "openai_api_key": "",
+  "clearml": true,
+  "comet": true,
+  "dvc": true,
+  "mlflow": true,
+  "raytune": true,
+  "tensorboard": false,
+  "wandb": false,
+  "vscode_msg": true,
+  "openvino_msg": true
+}

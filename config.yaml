@@ -1,17 +1,23 @@
 camera:
+  source_type: webcam
+  webcam_index: 1
+  mirror: false
   stream_url: http://192.168.18.185/capture
+  auto_start: true
   reconnect_delay: 2
   connection_timeout: 5
 model:
   path: models/best.pt
-  class_id: 0
-  confidence: 0.2
+  classes:
+  - 0
+  - 1
+  confidence: 0.3
   iou: 0.45
   image_size: 640
   minimum_box_width: 6
   minimum_box_height: 6
   minimum_box_area: 40
-  confirm_frames: 3
+  confirm_frames: 1
   frame_skip: 0
   tracking: true
   roi_enabled: false
@@ -21,6 +27,7 @@ model:
   roi_y2: 480
 serial:
   port: COM11
+  auto_connect: true
   baudrate: 115200
   timeout: 0.2
   reconnect_delay: 2
@@ -31,3 +38,10 @@ actuator:
 logging:
   csv_path: data/logs/detection_log.csv
   snapshot_directory: data/snapshots
+  save_snapshots: true
+  snapshot_cooldown_seconds: 10
+  max_snapshots: 50
+server:
+  host: 127.0.0.1
+  port: 5000
+  open_browser: true

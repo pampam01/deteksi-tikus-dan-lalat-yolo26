@@ -1,3 +1,31 @@
-graphify-out/
+# Virtual environments
+venv/
 .venv/
+env/
+
+# Python cache & bytecode
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Runtime logs, snapshots & local tool configs
+data/snapshots/
+data/logs/
+data/ultralytics_config/
+runs/
+*.log
+*.tmp
+
+# Local agent & graph artifacts
+graphify-out/
 .agents/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env

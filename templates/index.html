@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PestVision YOLO26 — Deteksi Lalat &amp; Tikus</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div>
+        <h1>PestVision YOLO26</h1>
+        <span class="brand-sub">Lalat &amp; Tikus Real-Time</span>
+      </div>
+    </div>
+
+    <div class="status-group">
+      <span id="pill-model" class="pill pill-neutral">Model: Memuat</span>
+      <span id="pill-camera" class="pill pill-neutral">Kamera: Standby</span>
+      <span id="pill-serial" class="pill pill-neutral">Arduino: Terputus</span>
+      <span id="pill-actuator" class="pill pill-neutral">Aktuator: IDLE</span>
+      <button id="btn-estop" class="btn btn-danger">Emergency Stop</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-col">
+      <div id="video-card" class="card video-card">
+        <div class="video-wrap">
+          <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Live Camera Feed" />
+          <div class="hud-overlay">
+            <span class="hud-chip chip-fly">Lalat <strong id="hud-fly">0</strong></span>
+            <span class="hud-chip chip-rat">Tikus <strong id="hud-rat">0</strong></span>
+            <span class="hud-chip chip-fps">Video <strong id="hud-stream-fps">0.0</strong> FPS</span>
+            <span class="hud-chip chip-fps">AI <strong id="hud-infer-fps">0.0</strong> FPS</span>
+          </div>
+          <div id="hud-status-banner" class="hud-banner">Area aman</div>
+        </div>
+
+        <div class="toolbar">
+          <div class="segmented" role="group" aria-label="Sumber Kamera">
+            <button type="button" class="seg-btn active" data-source="webcam">Webcam / USB</button>
+            <button type="button" class="seg-btn" data-source="esp32">ESP32-CAM</button>
+          </div>
+
+          <div id="webcam-input-wrap" class="input-inline cam-picker">
+            <select id="webcam-select" aria-label="Pilih Kamera"></select>
+            <button id="btn-scan-cams" type="button" class="btn btn-ghost btn-sm" title="Deteksi Kamera USB">Scan</button>
+          </div>
+
+          <div id="esp32-input-wrap" class="input-inline hidden" style="flex:1;">
+            <input id="esp32-url" type="text" placeholder="http://192.168.18.185/capture" />
+          </div>
+
+          <div class="toolbar-actions">
+            <button id="btn-cam-start" class="btn btn-primary">Mulai</button>
+            <button id="btn-cam-stop" class="btn btn-ghost">Stop</button>
+            <button id="btn-cam-capture" class="btn btn-ghost">Jepret</button>
+            <label class="btn btn-ghost file-btn">
+              Uji Foto
+              <input id="file-upload" type="file" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card logs-card">
+        <div class="card-head">
+          <h2>Riwayat Deteksi</h2>
+          <div class="log-stats">
+            <span>Event Hari Ini <strong id="stat-events">0</strong></span>
+            <span>Pompa Aktif <strong id="stat-triggers">0</strong></span>
+            <button id="btn-clear-logs" class="btn btn-sm btn-ghost">Hapus</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kelas</th>
+                <th>Lalat</th>
+                <th>Tikus</th>
+                <th>Conf</th>
+                <th>FPS</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="logs-body">
+              <tr><td colspan="7" class="empty-row">Belum ada data deteksi.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-col">
+      <div class="card telemetry-card">
+        <div class="card-head">
+          <h2>Telemetri Langsung</h2>
+          <label class="switch">
+            <input id="chk-auto-trigger" type="checkbox" checked />
+            <span>Auto-Trigger</span>
+          </label>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">Lalat</span>
+            <strong id="kpi-fly" class="kpi-val fly-text">0</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Tikus</span>
+            <strong id="kpi-rat" class="kpi-val rat-text">0</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Confidence</span>
+            <strong id="kpi-conf" class="kpi-val">0.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Aktuator</span>
+            <strong id="kpi-timer" class="kpi-val">Siap</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card deck-card">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="device">Perangkat</button>
+          <button type="button" class="tab-btn" data-tab="model">Deteksi</button>
+          <button type="button" class="tab-btn" data-tab="actuator">Aktuator &amp; ROI</button>
+        </div>
+
+        <div id="tab-device" class="tab-panel active">
+          <div class="panel-head-row">
+            <span class="panel-label">Serial Arduino Uno</span>
+            <button id="btn-refresh-ports" class="btn btn-sm btn-ghost">Refresh Port</button>
+          </div>
+
+          <div class="form-row">
+            <div class="field" style="flex:1.45;">
+              <label for="serial-port">COM Port</label>
+              <select id="serial-port"></select>
+            </div>
+            <div class="field" style="flex:0.85;">
+              <label for="serial-baud">Baudrate</label>
+              <select id="serial-baud">
+                <option value="9600">9600</option>
+                <option value="115200" selected>115200</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-serial-connect" class="btn btn-primary" style="flex:1;">Hubungkan</button>
+            <button id="btn-serial-disconnect" class="btn btn-ghost">Putus</button>
+            <button id="btn-serial-ping" class="btn btn-ghost">Ping</button>
+          </div>
+
+          <div class="serial-msg" id="serial-last-msg">Serial standby</div>
+
+          <div class="panel-head-row" style="margin-top: 14px;">
+            <span class="panel-label">Kontrol Manual</span>
+          </div>
+          <div class="manual-grid">
+            <button class="btn btn-ghost btn-sm cmd-btn" data-cmd="PUMP_ON">Pompa ON</button>
+            <button class="btn btn-ghost btn-sm cmd-btn" data-cmd="PUMP_OFF">Pompa OFF</button>
+            <button class="btn btn-ghost btn-sm cmd-btn" data-cmd="BUZZER_ON">Buzzer ON</button>
+            <button class="btn btn-ghost btn-sm cmd-btn" data-cmd="BUZZER_OFF">Buzzer OFF</button>
+            <button class="btn btn-primary btn-sm cmd-btn" data-cmd="FULL_CYCLE" style="grid-column: span 2;">Uji Full Cycle</button>
+          </div>
+        </div>
+
+        <div id="tab-model" class="tab-panel">
+          <div class="form-row">
+            <div class="field" style="flex:1.5;">
+              <label for="model-path">File Model</label>
+              <select id="model-path"></select>
+            </div>
+            <div class="field" style="flex:0.8;">
+              <label for="img-size">Resolusi AI</label>
+              <select id="img-size">
+                <option value="320">320 px</option>
+                <option value="480">480 px</option>
+                <option value="640" selected>640 px</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="check-row">
+            <label class="chk-pill"><input id="cls-fly" type="checkbox" checked /> Lalat</label>
+            <label class="chk-pill"><input id="cls-rat" type="checkbox" checked /> Tikus</label>
+            <label class="chk-pill"><input id="chk-tracking" type="checkbox" checked /> ByteTrack</label>
+            <label class="chk-pill"><input id="chk-mirror" type="checkbox" /> Mirror</label>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="conf-slider">Confidence Threshold</label>
+              <span id="conf-val">0.30</span>
+            </div>
+            <input id="conf-slider" type="range" min="0.05" max="0.90" step="0.05" value="0.30" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="iou-slider">IoU Threshold</label>
+              <span id="iou-val">0.45</span>
+            </div>
+            <input id="iou-slider" type="range" min="0.10" max="0.90" step="0.05" value="0.45" />
+          </div>
+
+          <div class="field">
+            <label for="confirm-frames">Konfirmasi Frame Beruntun</label>
+            <input id="confirm-frames" type="number" min="1" max="15" value="2" />
+          </div>
+
+          <button id="btn-save-model" class="btn btn-primary full-btn">Terapkan Pengaturan Model</button>
+        </div>
+
+        <div id="tab-actuator" class="tab-panel">
+          <div class="form-row">
+            <div class="field">
+              <label for="pump-duration">Durasi Pompa (ms)</label>
+              <input id="pump-duration" type="number" min="500" max="15000" step="500" value="4000" />
+            </div>
+            <div class="field">
+              <label for="cooldown-sec">Cooldown (detik)</label>
+              <input id="cooldown-sec" type="number" min="2" max="60" value="10" />
+            </div>
+          </div>
+
+          <div class="roi-section">
+            <div class="panel-head-row">
+              <span class="panel-label">Region of Interest (ROI)</span>
+              <label class="switch">
+                <input id="chk-roi" type="checkbox" />
+                <span>Aktif</span>
+              </label>
+            </div>
+            <div id="roi-fields" class="roi-grid hidden">
+              <div class="field">
+                <label for="roi-x1">X1</label>
+                <input id="roi-x1" type="number" value="0" />
+              </div>
+              <div class="field">
+                <label for="roi-y1">Y1</label>
+                <input id="roi-y1" type="number" value="0" />
+              </div>
+              <div class="field">
+                <label for="roi-x2">X2</label>
+                <input id="roi-x2" type="number" value="640" />
+              </div>
+              <div class="field">
+                <label for="roi-y2">Y2</label>
+                <input id="roi-y2" type="number" value="480" />
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-save-actuator" class="btn btn-primary full-btn" style="margin-top: 14px;">Simpan Aktuator &amp; ROI</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
