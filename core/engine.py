@@ -17,7 +17,7 @@ from utils.port_utils import list_serial_ports_detailed
 
 
 class PestDetectionEngine:
-    """Decoupled multi-threaded engine for smooth 30+ FPS video and YOLO26 multi-pest inference."""
+    """Decoupled multi-threaded engine for smooth 30+ FPS video and YOLO 8 multi-pest inference."""
 
     def __init__(self, config_path: str = "config.yaml"):
         self.cfg = ConfigManager(config_path)
@@ -320,7 +320,7 @@ class PestDetectionEngine:
                 time.sleep(0.004)
 
     def _infer_loop(self):
-        """Asynchronous YOLO26 inference thread running on the latest captured frame."""
+        """Asynchronous YOLO 8 inference thread running on the latest captured frame."""
         last_seq = -1
         frame_skip = max(0, int(self.cfg.get("model", "frame_skip", 0)))
         counter = 0
